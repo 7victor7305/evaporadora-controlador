@@ -1,0 +1,20 @@
+# Entorno virtual y cachés de Python
+app/.venv/
+__pycache__/
+*.pyc
+
+# Salidas de PyInstaller / Inno Setup
+build/
+dist/
+*.spec.bak
+Output/
+
+# Datos de las sesiones (se generan al usar la app)
+datos/
+app/datos/
+
+# Compilaciones de Arduino
+firmware/**/build/
+
+# Memoria original (documento de terceros, pesado; no se publica en el repositorio)
+Memoria_pr_cticas_externas-andres.pdf
