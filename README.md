@@ -61,9 +61,10 @@ Cada fase se valida con el hardware real antes de pasar a la siguiente.
 
 - Placa: Arduino UNO (`arduino:avr:uno`). En este PC aparece en COM8.
 - `arduino-cli` 1.6 con las librerías *Adafruit MCP9600 Library* y *Servo*.
-- Python 3.11 en un entorno virtual en `app/.venv` (no se sube a git):
+- Python 3.12 oficial (python.org), en un entorno virtual en `app/.venv` que no se sube a git.
+  No uses el Python de Anaconda: trae un runtime de C++ antiguo (msvcp140 14.27) con el que PySide6 no arranca.
 
 ```powershell
-python -m venv app\.venv
+py -3.12 -m venv app\.venv
 app\.venv\Scripts\python -m pip install -r app\requirements.txt
 ```
