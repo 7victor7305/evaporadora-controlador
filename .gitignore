@@ -13,6 +13,9 @@ Output/
 datos/
 app/datos/
 
+# Calibración local del shutter (depende de cada montaje)
+config_shutter.json
+
 # Compilaciones de Arduino
 firmware/**/build/
 

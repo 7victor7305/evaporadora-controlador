@@ -64,7 +64,9 @@ Cada fase se valida con el hardware real antes de pasar a la siguiente.
 
 - [x] **Fase 0 – Entorno**: arduino-cli, entorno de Python, estructura y git.
 - [x] **Fase 1 – Termopar**: escáner I2C (MCP9600 en **0x60**) y lectura mínima de la temperatura.
-- [ ] **Fase 2 – Servo**: sketch de calibración por serie (pulso neutro, duración del giro y sentido de apertura).
+- [x] **Fase 2 – Servo**: firmware del shutter (`firmware/evaporadora`) e interfaz `app/control_servo.py`
+      (manual, automático, calibración, duración fija y posiciones marcadas).
+      ⚠️ Pendiente de probar con el motor girando: el GND del servo se desoldó antes de la prueba.
 - [ ] **Fase 3 – Firmware definitivo**: protocolo serie y script de prueba en Python.
 - [ ] **Fase 4 – App de escritorio**: conexión y lectura en directo → sesión y guardado → graficador → mejoras
       (alarma de temperatura, notas de intensidad y presión, calibración del shutter, autoguardado).
