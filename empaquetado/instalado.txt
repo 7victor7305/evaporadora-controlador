@@ -1,0 +1,2 @@
+Este archivo indica que Evaporadora se ha instalado con el instalador.
+Los datos se guardan en Documentos\Evaporadora.

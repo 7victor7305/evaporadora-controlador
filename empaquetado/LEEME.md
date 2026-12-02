@@ -38,6 +38,10 @@ Estructura del código (todo comentado en español):
 3. Resultado en `dist\`:
    - `dist\Evaporadora\Evaporadora.exe`: el programa. Necesita la carpeta `_internal` que tiene al lado.
    - `dist\Evaporadora-<versión>-portable.zip`: la misma carpeta comprimida, para repartirla.
+   - `dist\Evaporadora-<versión>-instalador.exe`: el instalador. Requiere **Inno Setup 6**
+     (`winget install JRSoftware.InnoSetup`); la receta está en `empaquetado\instalador.iss`.
+   - `dist\evaporadora-firmware-<versión>.hex`: el firmware compilado. Requiere `arduino-cli`;
+     también va dentro de la carpeta del programa, en `firmware\`. **El script no sube nada al Arduino.**
 
 ## 4. Publicar la versión nueva
 1. Haz commit de los cambios y ponle una etiqueta, por ejemplo: `git tag v1.1.0`, y luego `git push --tags`.
@@ -46,8 +50,8 @@ Estructura del código (todo comentado en español):
    queda ligado al código exacto con el que se generó.
 
 ## Notas
-- **¿Dónde guarda los datos el .exe?** Junto al `.exe` si se puede escribir ahí (versión portable).
-  Si no, por ejemplo instalado en "Archivos de programa", en `Documentos\Evaporadora`.
+- **¿Dónde guarda los datos el .exe?** Si está instalado, en `Documentos\Evaporadora`; el instalador deja
+  la marca `instalado.txt` junto al `.exe`. En la versión portable, junto al `.exe`.
   Ahí van la carpeta `datos`, `config_shutter.json` y `errores.log`.
 - **Si el programa se cierra con un error**, se muestra un aviso y el detalle queda en `errores.log`.
 - **El icono** se cambia editando y ejecutando `empaquetado\crear_icono.py`.

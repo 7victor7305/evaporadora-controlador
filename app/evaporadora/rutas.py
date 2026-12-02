@@ -2,9 +2,10 @@
 Dónde guarda el programa sus archivos (datos y configuración).
 
 - Ejecutando desde el código (python evaporadora_app.py): en la carpeta app/.
-- Como .exe: junto al .exe si ahí se puede escribir (versión portable, p. ej.
-  descomprimida en el escritorio o en un pendrive). Si no se puede (instalado en
-  «Archivos de programa»), en Documentos\\Evaporadora.
+- Como .exe instalado (el instalador deja junto al .exe un archivo «instalado.txt»),
+  o si no se puede escribir junto al .exe: en Documentos\\Evaporadora.
+- Como .exe portable (el .zip descomprimido en el escritorio o en un pendrive):
+  junto al .exe.
 """
 import sys
 from functools import lru_cache
@@ -34,7 +35,8 @@ def _se_puede_escribir(carpeta: Path) -> bool:
 @lru_cache(maxsize=1)
 def carpeta_usuario() -> Path:
     """Carpeta donde se pueden guardar datos y configuración."""
-    if _se_puede_escribir(carpeta_app()):
+    instalado = (carpeta_app() / "instalado.txt").exists()
+    if not instalado and _se_puede_escribir(carpeta_app()):
         return carpeta_app()
     carpeta = Path.home() / "Documents" / "Evaporadora"
     carpeta.mkdir(parents=True, exist_ok=True)
