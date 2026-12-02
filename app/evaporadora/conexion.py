@@ -38,6 +38,7 @@ class ConexionArduino(QtCore.QThread):
         self._buffer = b""
         self._forzar_reconexion = False
         self.puerto = None                   # último puerto que funcionó
+        self.version = None                  # versión del firmware conectado
 
     # ------------------------------------------------------------------
     # Funciones para la interfaz (se pueden llamar desde el hilo principal)
@@ -146,6 +147,7 @@ class ConexionArduino(QtCore.QThread):
                 self._serie = s
                 self._buffer = resto
                 self.puerto = p.device
+                self.version = version
                 self._vaciar_cola()
                 self.conectado.emit(p.device, version)
                 self._emitir_lineas()

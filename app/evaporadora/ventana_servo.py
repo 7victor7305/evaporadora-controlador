@@ -56,8 +56,10 @@ def formato_tiempo(segundos: float) -> str:
 
 
 class VentanaServo(QtWidgets.QMainWindow):
-    def __init__(self):
-        super().__init__()
+    def __init__(self, conexion: ConexionArduino | None = None, parent=None):
+        """Si se pasa una conexión (la de la ventana principal), se comparte;
+        si no, la ventana abre la suya propia (uso independiente)."""
+        super().__init__(parent)
         self.setWindowTitle("Evaporadora — Control del shutter")
         # Tamaño inicial: 900x900 o menos si la pantalla es más pequeña
         pantalla = QtGui.QGuiApplication.primaryScreen().availableGeometry()
@@ -82,14 +84,18 @@ class VentanaServo(QtWidgets.QMainWindow):
         self._construir_interfaz()
         self._activar_controles(False)
 
-        # Conexión con el Arduino (hilo aparte)
-        self.conexion = ConexionArduino(self)
+        # Conexión con el Arduino (hilo aparte): propia o compartida
+        self._conexion_propia = conexion is None
+        self.conexion = conexion if conexion is not None else ConexionArduino(self)
         self.conexion.conectado.connect(self._al_conectar)
         self.conexion.desconectado.connect(self._al_desconectar)
         self.conexion.buscando.connect(self._al_buscar)
         self.conexion.linea_recibida.connect(self._al_recibir)
         self.conexion.linea_enviada.connect(lambda l: self._registrar(f"→ {l}", "#1f4e9c"))
-        self.conexion.start()
+        if self._conexion_propia:
+            self.conexion.start()
+        elif self.conexion.esta_conectado():
+            self._al_conectar(self.conexion.puerto, self.conexion.version or "?")
 
         # Temporizador de la interfaz: cronómetros y modo automático (10 veces/s)
         self.reloj = QtCore.QTimer(self)
@@ -511,7 +517,18 @@ class VentanaServo(QtWidgets.QMainWindow):
             self.txt_orden.clear()
 
     def _usa_marcas(self):
-        return self.cmb_modo.currentData() == "posicion"
+        # Se lee de los ajustes (los comparte con la ventana principal)
+        return self.ajustes.value("modo_abrir_cerrar", "duracion") == "posicion"
+
+    def showEvent(self, evento):
+        # Al mostrarse: sincronizar el modo y pedir al Arduino su estado actual
+        indice = self.cmb_modo.findData(self.ajustes.value("modo_abrir_cerrar", "duracion"))
+        self.cmb_modo.blockSignals(True)
+        self.cmb_modo.setCurrentIndex(max(0, indice))
+        self.cmb_modo.blockSignals(False)
+        if self.conexion.esta_conectado():
+            self.conexion.enviar("?")
+        super().showEvent(evento)
 
     def _abrir_cerrar(self, orden):
         """Abrir ("O") o cerrar ("C") según el modo elegido: por duración fija
@@ -820,6 +837,8 @@ class VentanaServo(QtWidgets.QMainWindow):
 
     # ==================================================================
     def closeEvent(self, evento):
-        self.reloj.stop()
-        self.conexion.detener()
+        # Con conexión compartida, la ventana solo se oculta (la principal sigue usándola)
+        if self._conexion_propia:
+            self.reloj.stop()
+            self.conexion.detener()
         super().closeEvent(evento)

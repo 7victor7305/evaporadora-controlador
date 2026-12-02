@@ -70,7 +70,10 @@ Cada fase se valida con el hardware real antes de pasar a la siguiente.
 - [x] **Fase 3 – Firmware definitivo** (v1.0): temperatura + shutter en `firmware/evaporadora`,
       protocolo en [`docs/protocolo.md`](docs/protocolo.md) y prueba por consola `app/prueba_consola.py`.
       Temperatura comprobada con el hardware; el shutter, pendiente (ver Fase 2).
-- [ ] **Fase 4 – App de escritorio**: conexión y lectura en directo → sesión y guardado → graficador → mejoras
+- [x] **Fase 4 – App de escritorio** (`app/evaporadora_app.py`): sesión Start/Pause/Restart, temperatura
+      en directo, registro cada X s configurable, Save a `.dat` (carpeta `datos`), autoguardado, graficador,
+      alarma de temperatura, notas de intensidad/presión y pestaña de control avanzado del shutter.
+      Probada con el termopar; el shutter, pendiente (ver Fase 2).
       (alarma de temperatura, notas de intensidad y presión, calibración del shutter, autoguardado).
 - [ ] **Fase 5 – Empaquetado y web**: .exe con PyInstaller (opcionalmente, instalador con Inno Setup),
       GitHub Releases y página de descarga.
