@@ -34,6 +34,21 @@ La Raspberry Pi 3 original se sustituye por un **Arduino UNO** y una **aplicaci�
 > ⚠️ **Respeta la polaridad del servo: si inviertes rojo y negro, el motor se rompe.**
 > ⚠️ La fuente de alimentación de la bombilla **no** se conecta al Arduino.
 
+## Notas del hardware real (Fase 1)
+
+- **Amplificador:** módulo **Seeed Grove MCP9600**, con dirección I2C **0x60** serigrafiada en la placa.
+  No tiene LED de encendido. Cable Grove: negro → GND, rojo → 5V, blanco → SDA (A4), amarillo → SCL (A5).
+  Funciona a 100 kHz con la librería de Adafruit.
+- **Termopar:** tipo K (supuesto; las lecturas a temperatura ambiente son coherentes). La punta va pegada con kapton
+  al cristal de la bombilla.
+- **Avería encontrada (2/12/2026):** el cable intermedio entre el BNC del blank y la Grove tenía un **cortocircuito**
+  entre sus hilos. La lectura se quedaba siempre cerca de la temperatura de la placa Grove, aunque se calentara la bombilla.
+  Se soluciona conectando los hilos del termopar **directamente** a los bornes de la Grove.
+- **Para la próxima vez que se monte en vacío:** cualquier tramo de **cobre** (BNC, coaxial…) entre el termopar y la Grove
+  traslada allí la unión fría. Si ese punto se calienta, la lectura sale de menos. Lo ideal es usar un pasamuros y un cable
+  de **extensión tipo K**, o, como mínimo, revisar con el multímetro que los dos hilos no estén en cortocircuito entre sí.
+- **No calentar el tubo con la placa calefactora:** calienta el blank, cuyo stycast se funde hacia los 70 °C.
+
 ## Estructura
 
 ```
@@ -48,7 +63,7 @@ docs/       Guía de uso y de conexiones
 Cada fase se valida con el hardware real antes de pasar a la siguiente.
 
 - [x] **Fase 0 – Entorno**: arduino-cli, entorno de Python, estructura y git.
-- [ ] **Fase 1 – Termopar**: escáner I2C (MCP9600 en 0x67) y lectura mínima de la temperatura.
+- [x] **Fase 1 – Termopar**: escáner I2C (MCP9600 en **0x60**) y lectura mínima de la temperatura.
 - [ ] **Fase 2 – Servo**: sketch de calibración por serie (pulso neutro, duración del giro y sentido de apertura).
 - [ ] **Fase 3 – Firmware definitivo**: protocolo serie y script de prueba en Python.
 - [ ] **Fase 4 – App de escritorio**: conexión y lectura en directo → sesión y guardado → graficador → mejoras
