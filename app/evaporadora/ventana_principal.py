@@ -30,7 +30,8 @@ from PySide6 import QtCore, QtGui, QtWidgets
 from .conexion import ConexionArduino
 from .graficador import COLOR_ABIERTO, COLOR_CERRADO, COLOR_OTRO, VentanaGraficador
 from .sesion import Nota, Punto, Sesion, guardar_dat, nombre_de_archivo
-from .ventana_servo import ESTADOS, VentanaServo, carpeta_app, formato_tiempo
+from .rutas import VERSION_APP, carpeta_datos_por_defecto
+from .ventana_servo import ESTADOS, VentanaServo, formato_tiempo
 
 try:                                   # pitido de la alarma (solo Windows)
     import winsound
@@ -40,24 +41,10 @@ except ImportError:                    # en otros sistemas se usa el pitido de Q
 LECTURA_CADUCA_S = 3.0                 # una temperatura más vieja que esto no se registra
 
 
-def carpeta_datos_por_defecto() -> Path:
-    """La carpeta «datos» junto al programa; si ahí no se puede escribir
-    (p. ej. instalado en Archivos de programa), en Documentos\\Evaporadora\\datos."""
-    candidata = carpeta_app() / "datos"
-    try:
-        candidata.mkdir(parents=True, exist_ok=True)
-        prueba = candidata / ".prueba_escritura"
-        prueba.write_text("ok", encoding="utf-8")
-        prueba.unlink()
-        return candidata
-    except OSError:
-        return Path.home() / "Documents" / "Evaporadora" / "datos"
-
-
 class VentanaPrincipal(QtWidgets.QMainWindow):
     def __init__(self):
         super().__init__()
-        self.setWindowTitle("Evaporadora — Controlador")
+        self.setWindowTitle(f"Evaporadora — Controlador  (v{VERSION_APP})")
         pantalla = QtGui.QGuiApplication.primaryScreen().availableGeometry()
         self.resize(min(1250, pantalla.width() - 40), min(820, pantalla.height() - 60))
 
@@ -640,6 +627,7 @@ class VentanaPrincipal(QtWidgets.QMainWindow):
             "umbral_alarma_C": self.umbral,
             "termopar": "tipo K (MCP9600)",
             "firmware": self.conexion.version or "-",
+            "programa": VERSION_APP,
         }
 
     def _save(self):

@@ -24,16 +24,10 @@ from PySide6 import QtCore, QtGui, QtWidgets
 
 from .conexion import ConexionArduino
 from .panel_posicion import PanelPosicion
+from .rutas import archivo_config_shutter, carpeta_app  # noqa: F401 (carpeta_app se reexporta)
 
 
-def carpeta_app() -> Path:
-    """Carpeta de la aplicación (junto al .exe cuando esté empaquetada)."""
-    if getattr(sys, "frozen", False):
-        return Path(sys.executable).parent
-    return Path(__file__).resolve().parent.parent
-
-
-ARCHIVO_CONFIG = carpeta_app() / "config_shutter.json"
+ARCHIVO_CONFIG = archivo_config_shutter()   # ver rutas.py
 
 # Texto y color con que se muestra cada estado del shutter
 ESTADOS = {

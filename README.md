@@ -54,6 +54,7 @@ La Raspberry Pi 3 original se sustituye por un **Arduino UNO** y una **aplicaci�
 ```
 firmware/   Sketches de Arduino (pruebas de cada fase y firmware definitivo)
 app/        Aplicación de escritorio en Python (PySide6 + pyqtgraph + pyserial)
+empaquetado/ Generación del .exe (PyInstaller); ver empaquetado/LEEME.md
 web/        Página de descarga (GitHub Pages)
 docs/       Guía de uso y de conexiones
 ```
@@ -74,7 +75,6 @@ Cada fase se valida con el hardware real antes de pasar a la siguiente.
       en directo, registro cada X s configurable, Save a `.dat` (carpeta `datos`), autoguardado, graficador,
       alarma de temperatura, notas de intensidad/presión y pestaña de control avanzado del shutter.
       Probada con el termopar; el shutter, pendiente (ver Fase 2).
-      (alarma de temperatura, notas de intensidad y presión, calibración del shutter, autoguardado).
 - [ ] **Fase 5 – Empaquetado y web**: .exe con PyInstaller (opcionalmente, instalador con Inno Setup),
       GitHub Releases y página de descarga.
 - [ ] **Fase 6 – Documentación**: guía de uso y de conexiones en `docs/`.
@@ -90,3 +90,15 @@ Cada fase se valida con el hardware real antes de pasar a la siguiente.
 py -3.12 -m venv app\.venv
 app\.venv\Scripts\python -m pip install -r app\requirements.txt
 ```
+
+## Modificar el programa y regenerar el .exe
+
+El `.exe` se genera siempre desde este código: no se edita el `.exe`, sino el código.
+Después se vuelve a generar con:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File empaquetado\generar_exe.ps1
+```
+
+Los pasos completos (versión, estructura del código y cómo publicar una Release) están en
+[`empaquetado/LEEME.md`](empaquetado/LEEME.md).
