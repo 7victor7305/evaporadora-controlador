@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Evaporadora — Controlador | Grupo de Nanofísica (UA)</title>
+<meta name="description" content="Descarga del programa de control de la evaporadora de moléculas orgánicas: Arduino UNO + termopar MCP9600 + servo del shutter.">
+<link rel="icon" href="icono.png">
+<!--
+  Página de descarga (GitHub Pages). Se publica sola al hacer push a main
+  (ver .github/workflows/pages.yml). Los botones de descarga buscan los
+  archivos de la última Release en GitHub, así que al publicar una versión
+  nueva NO hace falta tocar esta página.
+-->
+<style>
+  :root {
+    --azul: #1f3a5f; --azul-claro: #2d5a8f; --fondo: #f6f7f9; --texto: #1d2733;
+    --gris: #5b6675; --borde: #dde2e8; --verde: #2a8a3e; --rojo: #c62828; --amarillo: #ffcc33;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Segoe UI", system-ui, -apple-system, sans-serif; color: var(--texto);
+         background: var(--fondo); line-height: 1.55; }
+  a { color: var(--azul-claro); }
+  header { background: var(--azul); color: white; padding: 48px 20px 40px; }
+  .contenedor { max-width: 960px; margin: 0 auto; padding: 0 20px; }
+  header .contenedor { display: flex; gap: 24px; align-items: center; }
+  header img { width: 88px; height: 88px; flex-shrink: 0; }
+  header h1 { margin: 0 0 6px; font-size: 2rem; }
+  header p { margin: 0; opacity: .85; }
+  nav { background: white; border-bottom: 1px solid var(--borde); position: sticky; top: 0; z-index: 5; }
+  nav .contenedor { display: flex; gap: 22px; overflow-x: auto; padding-top: 12px; padding-bottom: 12px; }
+  nav a { text-decoration: none; color: var(--gris); font-weight: 600; white-space: nowrap; }
+  nav a:hover { color: var(--azul); }
+  section { padding: 40px 0 8px; }
+  h2 { color: var(--azul); margin-top: 0; font-size: 1.5rem; }
+  .tarjetas { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+  .tarjeta { background: white; border: 1px solid var(--borde); border-radius: 10px; padding: 20px; }
+  .tarjeta h3 { margin: 0 0 6px; font-size: 1.1rem; }
+  .tarjeta p { margin: 0 0 14px; color: var(--gris); font-size: .95rem; }
+  .boton { display: inline-block; background: var(--verde); color: white; text-decoration: none; font-weight: 700;
+           padding: 11px 18px; border-radius: 8px; }
+  .boton:hover { filter: brightness(1.1); }
+  .boton.secundario { background: var(--azul-claro); }
+  .boton.gris { background: #6b7684; }
+  .version { color: var(--gris); font-size: .9rem; margin-top: 12px; }
+  .aviso { background: #fff8e1; border-left: 5px solid #f2b600; padding: 12px 16px; border-radius: 6px; margin: 16px 0; }
+  .peligro { background: #fdecea; border-left: 5px solid var(--rojo); padding: 12px 16px; border-radius: 6px; margin: 16px 0; }
+  table { border-collapse: collapse; width: 100%; background: white; border: 1px solid var(--borde); border-radius: 8px;
+          overflow: hidden; margin: 12px 0 20px; }
+  th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--borde); vertical-align: top; }
+  th { background: #eef1f5; }
+  tr:last-child td { border-bottom: none; }
+  .color { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -1px; margin-right: 6px;
+           border: 1px solid #0003; }
+  .esquema { background: white; border: 1px solid var(--borde); border-radius: 10px; padding: 12px; overflow-x: auto; }
+  .esquema svg { display: block; margin: 0 auto; max-width: 100%; height: auto; }
+  ol li, ul li { margin-bottom: 6px; }
+  details { background: white; border: 1px solid var(--borde); border-radius: 8px; padding: 12px 16px; margin-bottom: 10px; }
+  summary { font-weight: 700; cursor: pointer; }
+  details p, details ul, details ol { margin-bottom: 0; }
+  code { background: #eef1f5; padding: 1px 5px; border-radius: 4px; font-size: .92em; }
+  footer { color: var(--gris); font-size: .9rem; padding: 40px 0; text-align: center; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="contenedor">
+    <img src="icono.png" alt="">
+    <div>
+      <h1>Evaporadora — Controlador</h1>
+      <p>Control del evaporador de moléculas orgánicas del Grupo de Nanofísica (Universidad de Alicante):
+         temperatura con termopar, shutter motorizado y registro de las sesiones.</p>
+    </div>
+  </div>
+</header>
+
+<nav>
+  <div class="contenedor">
+    <a href="#descarga">Descarga</a>
+    <a href="#conexiones">Conexiones</a>
+    <a href="#primeros-pasos">Primeros pasos</a>
+    <a href="#preguntas">Preguntas frecuentes</a>
+    <a href="#codigo">Código fuente</a>
+  </div>
+</nav>
+
+<main class="contenedor">
+
+<!-- ================================================================ -->
+<section id="descarga">
+  <h2>Descarga</h2>
+  <p>Para <b>Windows 10 y 11</b> (64 bits). No hace falta instalar Python ni nada más.</p>
+  <div class="tarjetas">
+    <div class="tarjeta">
+      <h3>Instalador (recomendado)</h3>
+      <p>Instala el programa con accesos directos. No pide permisos de administrador.
+         Los datos se guardan en <code>Documentos\Evaporadora</code>.</p>
+      <a class="boton" id="enlace-instalador" href="https://github.com/7victor7305/evaporadora-controlador/releases/latest">Descargar instalador</a>
+    </div>
+    <div class="tarjeta">
+      <h3>Versión portable</h3>
+      <p>Sin instalar: descomprime el .zip y abre <code>Evaporadora.exe</code>.
+         Funciona desde un pendrive y guarda los datos junto al programa.</p>
+      <a class="boton secundario" id="enlace-portable" href="https://github.com/7victor7305/evaporadora-controlador/releases/latest">Descargar .zip</a>
+    </div>
+    <div class="tarjeta">
+      <h3>Firmware del Arduino</h3>
+      <p>El programa del Arduino UNO, ya compilado (.hex). Solo hace falta para programar una placa nueva:
+         consulta las <a href="#preguntas">preguntas frecuentes</a>.</p>
+      <a class="boton gris" id="enlace-firmware" href="https://github.com/7victor7305/evaporadora-controlador/releases/latest">Descargar .hex</a>
+    </div>
+  </div>
+  <p class="version" id="info-version">
+    Última versión: consúltala en <a href="https://github.com/7victor7305/evaporadora-controlador/releases">la lista de versiones</a>.
+  </p>
+  <div class="aviso">
+    <b>«Windows protegió su PC».</b> Es normal: el programa no está firmado digitalmente.
+    Pulsa <b>Más información</b> y después <b>Ejecutar de todas formas</b>.
+  </div>
+</section>
+
+<!-- ================================================================ -->
+<section id="conexiones">
+  <h2>Guía de conexiones</h2>
+
+  <div class="peligro">
+    <b>Antes de conectar nada:</b>
+    <ul>
+      <li>Haz las conexiones con el Arduino <b>desenchufado del USB</b>.</li>
+      <li><b>Servo: comprueba la polaridad</b> (rojo a 5V y marrón o negro a GND). Si se invierte, el motor se rompe.</li>
+      <li><b>La fuente de corriente de la bombilla NO se conecta al Arduino</b>: es un circuito aparte.</li>
+    </ul>
+  </div>
+
+  <div class="esquema">
+    <svg viewBox="0 0 820 400" width="820" role="img" aria-label="Esquema de conexiones">
+      <defs>
+        <style>
+          .caja { fill: #fff; stroke: #1f3a5f; stroke-width: 2; }
+          .titulo { font: 700 15px "Segoe UI", sans-serif; fill: #1f3a5f; }
+          .pin { font: 13px "Segoe UI", sans-serif; fill: #1d2733; }
+          .nota { font: italic 12px "Segoe UI", sans-serif; fill: #5b6675; }
+          .cable { fill: none; stroke-width: 4; stroke-linecap: round; }
+        </style>
+      </defs>
+      <!-- Arduino -->
+      <rect class="caja" x="300" y="60" width="210" height="280" rx="10" style="fill:#e8f1fb"/>
+      <text class="titulo" x="405" y="88" text-anchor="middle">Arduino UNO</text>
+      <text class="pin" x="490" y="140" text-anchor="end">5V</text>
+      <text class="pin" x="490" y="175" text-anchor="end">GND</text>
+      <text class="pin" x="490" y="210" text-anchor="end">D9</text>
+      <text class="pin" x="320" y="140">5V</text>
+      <text class="pin" x="320" y="175">GND</text>
+      <text class="pin" x="320" y="210">A4 (SDA)</text>
+      <text class="pin" x="320" y="245">A5 (SCL)</text>
+      <text class="pin" x="405" y="320" text-anchor="middle">USB → PC</text>
+      <!-- MCP9600 -->
+      <rect class="caja" x="40" y="72" width="170" height="198" rx="10"/>
+      <text class="titulo" x="125" y="100" text-anchor="middle">MCP9600 (Grove)</text>
+      <text class="pin" x="195" y="140" text-anchor="end">VCC</text>
+      <text class="pin" x="195" y="175" text-anchor="end">GND</text>
+      <text class="pin" x="195" y="210" text-anchor="end">SDA</text>
+      <text class="pin" x="195" y="245" text-anchor="end">SCL</text>
+      <text class="nota" x="125" y="290" text-anchor="middle">termopar tipo K en + / −</text>
+      <path class="cable" stroke="#d62728" d="M210 135 H300"/>
+      <path class="cable" stroke="#222" d="M210 170 H300"/>
+      <path class="cable" stroke="#bbb" d="M210 205 H300"/>
+      <path class="cable" stroke="#e6c200" d="M210 240 H300"/>
+      <!-- Servo -->
+      <rect class="caja" x="610" y="72" width="170" height="168" rx="10"/>
+      <text class="titulo" x="695" y="100" text-anchor="middle">Servo (shutter)</text>
+      <text class="pin" x="625" y="140">rojo</text>
+      <text class="pin" x="625" y="175">marrón / negro</text>
+      <text class="pin" x="625" y="210">amarillo / naranja</text>
+      <path class="cable" stroke="#d62728" d="M510 135 H610"/>
+      <path class="cable" stroke="#5a3a1a" d="M510 170 H610"/>
+      <path class="cable" stroke="#f08c00" d="M510 205 H610"/>
+      <!-- Bombilla: aparte -->
+      <rect class="caja" x="610" y="285" width="170" height="80" rx="10" style="stroke:#c62828; stroke-dasharray:6 4"/>
+      <text class="titulo" x="695" y="315" text-anchor="middle" style="fill:#c62828">Fuente de la bombilla</text>
+      <text class="nota" x="695" y="340" text-anchor="middle">NO va al Arduino</text>
+    </svg>
+  </div>
+
+  <h3>Sensor de temperatura: MCP9600 (módulo Grove, dirección I²C 0x60)</h3>
+  <table>
+    <tr><th>Cable Grove</th><th>MCP9600</th><th>Arduino UNO</th></tr>
+    <tr><td><span class="color" style="background:#d62728"></span>Rojo</td><td>VCC</td><td>5V</td></tr>
+    <tr><td><span class="color" style="background:#222"></span>Negro</td><td>GND</td><td>GND</td></tr>
+    <tr><td><span class="color" style="background:#fff"></span>Blanco</td><td>SDA</td><td>A4</td></tr>
+    <tr><td><span class="color" style="background:#e6c200"></span>Amarillo</td><td>SCL</td><td>A5</td></tr>
+  </table>
+  <p>El <b>termopar tipo K</b> va a los bornes + y − del MCP9600. Si al calentar la punta la temperatura <b>baja</b>,
+     los dos hilos están invertidos.</p>
+
+  <h3>Servo del shutter</h3>
+  <table>
+    <tr><th>Cable del servo</th><th>Arduino UNO</th></tr>
+    <tr><td><span class="color" style="background:#d62728"></span>Rojo (alimentación)</td><td>5V</td></tr>
+    <tr><td><span class="color" style="background:#5a3a1a"></span>Marrón o negro (masa)</td><td>GND</td></tr>
+    <tr><td><span class="color" style="background:#f08c00"></span>Amarillo o naranja (señal)</td><td>D9</td></tr>
+  </table>
+  <p>El servo está modificado para girar de forma continua. El sentido que abre y los tiempos de giro se ajustan
+     en la pestaña <b>Shutter: avanzado y calibración</b>.</p>
+</section>
+
+<!-- ================================================================ -->
+<section id="primeros-pasos">
+  <h2>Primeros pasos</h2>
+  <ol>
+    <li>Haz las conexiones de arriba y enchufa el Arduino al PC por USB.</li>
+    <li>Abre <b>Evaporadora</b>. Busca el Arduino sola y arriba debe aparecer
+        <b>● Conectado — COMx — firmware 1.0</b>.</li>
+    <li>Comprueba que se ve la temperatura. Si pone «sin sensor», revisa el cable del MCP9600.</li>
+    <li>La primera vez, ajusta el shutter en la pestaña <b>Shutter: avanzado y calibración</b>:
+        sentido de giro, duración de apertura y cierre, o posiciones marcadas.</li>
+    <li>Pulsa <b>Start</b> para empezar a registrar. Elige cada cuántos segundos se guarda un punto
+        y cuántos puntos se ven en la gráfica.</li>
+    <li>Durante la evaporación, apunta la intensidad (A) y la presión (hPa) con <b>Anotar ahora</b>.</li>
+    <li>Al terminar, pulsa <b>Save</b>: el programa pide un nombre y guarda un archivo <code>.dat</code>.
+        Para verlo después, usa <b>Graficador…</b>.</li>
+  </ol>
+  <div class="aviso">
+    <b>Alarma de temperatura:</b> por defecto salta a <b>65 °C</b>, porque el Stycast se funde hacia 70 °C.
+    El umbral se cambia en <b>Ajustes…</b>.
+  </div>
+  <p>Los archivos <code>.dat</code> son texto con columnas separadas por tabuladores. Las líneas que empiezan
+     por <code>#</code> son comentarios. Se abren en Origin y Excel, o en Python con
+     <code>numpy.loadtxt("sesion.dat", usecols=(0, 1, 2, 3))</code>, que lee tiempo, temperatura del termopar,
+     temperatura de la placa y shutter abierto (1/0).</p>
+</section>
+
+<!-- ================================================================ -->
+<section id="preguntas">
+  <h2>Preguntas frecuentes</h2>
+
+  <details>
+    <summary>Windows dice «Windows protegió su PC» y no deja abrirlo</summary>
+    <p>Es el filtro SmartScreen: avisa de todo programa que no está firmado digitalmente con un certificado de pago.
+       Pulsa <b>Más información</b> → <b>Ejecutar de todas formas</b>. Solo pasa la primera vez.</p>
+  </details>
+
+  <details>
+    <summary>El programa se queda en «Buscando Arduino…»</summary>
+    <ul>
+      <li>Prueba con otro cable USB: algunos solo cargan y no transmiten datos.</li>
+      <li>Cierra cualquier otro programa que use el puerto: el IDE de Arduino, su monitor serie, otra copia de Evaporadora…</li>
+      <li>Comprueba que el Arduino tiene el firmware de la evaporadora (ver más abajo cómo cargarlo).</li>
+      <li>Abre el <b>Administrador de dispositivos</b> → <b>Puertos (COM y LPT)</b> y comprueba si el Arduino aparece al enchufarlo.
+          Si aparece como dispositivo desconocido, mira la pregunta del CH340.</li>
+    </ul>
+  </details>
+
+  <details>
+    <summary>Uso un Arduino «compatible» (clon) y Windows no lo reconoce: driver CH340</summary>
+    <p>Muchos clones del Arduino UNO usan el chip USB <b>CH340</b> en lugar del original. Windows 10 y 11 suelen instalar
+       el driver solos, pero si en el Administrador de dispositivos aparece como <i>USB2.0-Serial</i> con un signo de
+       advertencia, instala el driver CH340/CH341 desde la página del fabricante
+       (<a href="https://www.wch-ic.com/downloads/CH341SER_EXE.html">WCH, CH341SER.EXE</a>) y vuelve a enchufarlo.
+       Un Arduino UNO original no lo necesita.</p>
+  </details>
+
+  <details>
+    <summary>Pone «sin sensor» o «el MCP9600 no responde»</summary>
+    <ul>
+      <li>Revisa los cuatro cables del MCP9600 (tabla de conexiones). Los más habituales son SDA y SCL intercambiados
+          o un contacto flojo.</li>
+      <li>El Arduino lo vuelve a intentar solo cada 2 segundos, así que no hace falta reiniciar nada.</li>
+      <li>Si la temperatura sale pero no sube al calentar, el problema suele estar en el termopar o en su cable, no en el
+          MCP9600: busca cortocircuitos en conectores y alargadores.</li>
+    </ul>
+  </details>
+
+  <details>
+    <summary>¿Cómo cargo el firmware en un Arduino nuevo?</summary>
+    <p>La forma más sencilla es con el <a href="https://www.arduino.cc/en/software">IDE de Arduino</a>:</p>
+    <ol>
+      <li>Descarga el <a href="#codigo">código fuente</a> y abre <code>firmware/evaporadora/evaporadora.ino</code>.</li>
+      <li>En <b>Herramientas → Gestionar bibliotecas</b>, instala <b>Adafruit MCP9600 Library</b> (y sus dependencias) y <b>Servo</b>.</li>
+      <li>Elige la placa <b>Arduino Uno</b> y su puerto, y pulsa <b>Subir</b>.</li>
+    </ol>
+    <p>También se puede cargar el <code>.hex</code> de la descarga con <code>avrdude</code>, sin compilar.</p>
+  </details>
+
+  <details>
+    <summary>¿Dónde están mis datos?</summary>
+    <ul>
+      <li><b>Versión instalada:</b> <code>Documentos\Evaporadora\datos</code>. Las copias automáticas están en <code>datos\autoguardado</code>.</li>
+      <li><b>Versión portable:</b> en la carpeta <code>datos</code> junto a <code>Evaporadora.exe</code>.</li>
+      <li>En el programa, el botón <b>Abrir carpeta de datos</b> te lleva directamente. La carpeta se cambia en <b>Ajustes…</b>.</li>
+    </ul>
+    <p>Desinstalar el programa <b>no borra</b> los datos.</p>
+  </details>
+
+  <details>
+    <summary>Si el programa se cierra o da un error</summary>
+    <p>El programa muestra un aviso y guarda el detalle en <code>errores.log</code>, que está en la misma carpeta que los datos.
+       Envíalo junto con una descripción de lo que estabas haciendo, abriendo una incidencia en
+       <a href="https://github.com/7victor7305/evaporadora-controlador/issues">GitHub</a>.</p>
+  </details>
+</section>
+
+<!-- ================================================================ -->
+<section id="codigo">
+  <h2>Código fuente</h2>
+  <p>Todo el código está comentado en español para que cualquier estudiante pueda mantenerlo: la aplicación en Python
+     (PySide6 + pyqtgraph + pyserial) y el firmware del Arduino. Cada versión descargable está ligada al código exacto
+     con el que se generó.</p>
+  <p>
+    <a class="boton secundario" href="https://github.com/7victor7305/evaporadora-controlador">Ver el repositorio en GitHub</a>
+    &nbsp;
+    <a class="boton gris" id="enlace-fuente" href="https://github.com/7victor7305/evaporadora-controlador/archive/refs/heads/main.zip">Descargar el código (.zip)</a>
+  </p>
+  <ul>
+    <li><a href="https://github.com/7victor7305/evaporadora-controlador/blob/main/empaquetado/LEEME.md">Cómo modificar el programa y generar el .exe</a></li>
+    <li><a href="https://github.com/7victor7305/evaporadora-controlador/blob/main/docs/protocolo.md">Protocolo serie entre el PC y el Arduino</a></li>
+  </ul>
+</section>
+
+</main>
+
+<footer>
+  Grupo de Nanofísica · Universidad de Alicante · Prácticas externas
+</footer>
+
+<script>
+  // Busca la última versión publicada en GitHub y apunta los botones a sus archivos.
+  // Si no hay conexión con la API, los botones llevan a la página de versiones (siguen funcionando).
+  (async function () {
+    try {
+      const r = await fetch("https://api.github.com/repos/7victor7305/evaporadora-controlador/releases/latest");
+      if (!r.ok) return;
+      const rel = await r.json();
+      const buscar = (patron) => (rel.assets || []).find((a) => patron.test(a.name));
+      const poner = (id, archivo) => {
+        if (!archivo) return;
+        const a = document.getElementById(id);
+        a.href = archivo.browser_download_url;
+        a.title = `${archivo.name} (${(archivo.size / 1048576).toFixed(0)} MB)`;
+      };
+      poner("enlace-instalador", buscar(/instalador\.exe$/i));
+      poner("enlace-portable", buscar(/portable\.zip$/i));
+      poner("enlace-firmware", buscar(/\.hex$/i));
+      // Código fuente de esa misma versión
+      document.getElementById("enlace-fuente").href =
+        `https://github.com/7victor7305/evaporadora-controlador/archive/refs/tags/${rel.tag_name}.zip`;
+      const fecha = new Date(rel.published_at).toLocaleDateString("es-ES", { day: "numeric", month: "long", year: "numeric" });
+      document.getElementById("info-version").innerHTML =
+        `Última versión: <b>${rel.name || rel.tag_name}</b> (${fecha}) · ` +
+        `<a href="${rel.html_url}">notas de la versión</a> · ` +
+        `<a href="https://github.com/7victor7305/evaporadora-controlador/releases">versiones anteriores</a>`;
+    } catch (e) { /* sin conexión con la API: se quedan los enlaces por defecto */ }
+  })();
+</script>
+</body>
+</html>
