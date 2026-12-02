@@ -16,5 +16,9 @@ app/datos/
 # Compilaciones de Arduino
 firmware/**/build/
 
+# Fotos del montaje (uso interno, no se publican)
+FOTOS/
+fotos/
+
 # Memoria original (documento de terceros, pesado; no se publica en el repositorio)
 Memoria_pr_cticas_externas-andres.pdf
