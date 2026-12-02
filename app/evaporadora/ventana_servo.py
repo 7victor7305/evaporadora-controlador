@@ -153,6 +153,12 @@ class VentanaServo(QtWidgets.QMainWindow):
         izquierda.addLayout(fila_modo)
         self.lbl_posicion = QtWidgets.QLabel("Posición estimada: —")
         izquierda.addWidget(self.lbl_posicion)
+        self.lbl_temp = QtWidgets.QLabel("Temperatura: —")
+        f_temp = self.lbl_temp.font()
+        f_temp.setPointSize(12)
+        f_temp.setBold(True)
+        self.lbl_temp.setFont(f_temp)
+        izquierda.addWidget(self.lbl_temp)
         ge.addLayout(izquierda, stretch=1)
         ge.addLayout(crono)
         capa.addWidget(grupo_estado)
@@ -181,8 +187,10 @@ class VentanaServo(QtWidgets.QMainWindow):
         self.txt_orden.returnPressed.connect(self._enviar_orden_manual)
         self.btn_orden = QtWidgets.QPushButton("Enviar")
         self.btn_orden.clicked.connect(self._enviar_orden_manual)
+        self.chk_log_temp = QtWidgets.QCheckBox("Mostrar temperaturas")
         linea.addWidget(self.txt_orden)
         linea.addWidget(self.btn_orden)
+        linea.addWidget(self.chk_log_temp)
         gl.addWidget(self.registro)
         gl.addLayout(linea)
 
@@ -577,10 +585,24 @@ class VentanaServo(QtWidgets.QMainWindow):
         self._activar_controles(False)
 
     def _al_recibir(self, linea):
-        color = "#b00020" if linea.startswith("ERR") else "#222"
-        self._registrar(f"← {linea}", color)
         partes = linea.split(",")
         tipo = partes[0]
+        # Las temperaturas llegan varias veces por segundo: al registro solo si se pide
+        if tipo != "T" or self.chk_log_temp.isChecked():
+            color = "#b00020" if tipo == "ERR" else "#222"
+            self._registrar(f"← {linea}", color)
+
+        if tipo == "T" and len(partes) >= 3:
+            try:
+                termopar, placa = float(partes[1]), float(partes[2])
+            except ValueError:
+                return
+            self.lbl_temp.setText(f"Temperatura: {termopar:.2f} °C   (placa {placa:.2f} °C)")
+            self.lbl_temp.setStyleSheet("")
+            return
+        if tipo == "ERR" and "MCP9600" in linea:
+            self.lbl_temp.setText("Temperatura: ⚠ el MCP9600 no responde")
+            self.lbl_temp.setStyleSheet("color:#b00020;")
         if tipo == "SH" and len(partes) > 1:
             self._cambiar_estado(partes[1])
         elif tipo == "POS" and len(partes) > 1:

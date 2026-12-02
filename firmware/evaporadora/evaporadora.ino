@@ -1,7 +1,16 @@
 /*
-  Firmware de la evaporadora - versión 0.4 (de momento, solo el shutter)
-  ======================================================================
+  Firmware de la evaporadora - versión 1.0
+  ========================================
   Grupo de Nanofísica - Universidad de Alicante
+
+  Dos funciones, sin bloquearse la una a la otra:
+   - TEMPERATURA: lee el termopar (tipo K) con el amplificador MCP9600
+     (módulo Grove, dirección I2C 0x60) y la envía varias veces por segundo.
+     Si el sensor no responde, lo avisa con ERR y lo reintenta solo.
+   - SHUTTER: mueve el servo modificado (ver más abajo).
+
+  Conexiones del MCP9600 (Grove): negro -> GND, rojo -> 5V,
+                                  blanco (SDA) -> A4, amarillo (SCL) -> A5.
 
   El shutter lo mueve un micro servo de 9 g MODIFICADO: sin engranajes y con
   el potenciómetro sustituido por dos resistencias iguales de 10 kOhm. Por eso
@@ -32,6 +41,7 @@
   -----------------------------------------------------------------------------
   PC -> Arduino:
       ?            identificarse  -> ID + CFG + POS + SH
+      TP,<ms>      periodo de envío de la temperatura (100-10000 ms; 0 = no enviar)
       O[,<ms>]     abrir por duración (con <ms>, esa duración solo esta vez)
       C[,<ms>]     cerrar por duración (ídem)
       GA           ir a la posición marcada como ABIERTO
@@ -54,6 +64,8 @@
       W            guardar la configuración en la EEPROM (permanente)
       R            volver a los valores por defecto (sin guardar)
   Arduino -> PC:
+      T,<termopar_C>,<placa_C>    temperatura (cada TP ms)
+      ERR,MCP9600 no responde     el sensor no contesta (se reintenta cada 2 s)
       ID,EVAPORADORA,<versión>
       CFG,N=..,PA=..,PC=..,DA=..,DC=..,F=..,MA=<ms|->,MC=<ms|->,I=..,B=..,G=0|1
       POS,<ms|?>    posición estimada ("?" si es desconocida)
@@ -64,8 +76,10 @@
 
 #include <Servo.h>
 #include <EEPROM.h>
+#include <Wire.h>
+#include <Adafruit_MCP9600.h>
 
-const char VERSION_FW[] = "0.4";
+const char VERSION_FW[] = "1.0";
 const byte PIN_SERVO = 9;
 const uint16_t MAGIA = 0xE7A4;          // marca de la EEPROM (cambia si cambia la estructura)
 const uint16_t MAGIA_POS = 0xB0B1;
@@ -97,6 +111,8 @@ struct Config {
 const Config DEFECTO = {MAGIA, 1500, 300, 300, 1200, 1200, 1000, 0, 0, 0, 0, 0, 0};
 Config cfg;
 bool cfgGuardada = false;    // true si cfg coincide con lo guardado en la EEPROM
+
+unsigned long periodoTemp = 250;   // ms entre envíos de temperatura (0 = no enviar)
 
 // Posición estimada (se guarda aparte porque cambia en cada movimiento)
 struct Posicion {
@@ -157,6 +173,7 @@ void enviarConfig() {
   Serial.print(F(",MC="));    imprimirMarca(cfg.hayMarcaCerrado, cfg.marcaCerrado);
   Serial.print(F(",I="));     Serial.print(cfg.invertir);
   Serial.print(F(",B="));     Serial.print(cfg.cerrarAlArrancar);
+  Serial.print(F(",TP="));    Serial.print(periodoTemp);
   Serial.print(F(",G="));     Serial.println(cfgGuardada ? 1 : 0);
 }
 
@@ -267,6 +284,125 @@ bool irAPosicion(bool aAbierto) {
     iniciarGiro(sentido, ms, durante, final);
   }
   return true;
+}
+
+// ---------------------------------------------------------------------------
+// Temperatura (MCP9600)
+// ---------------------------------------------------------------------------
+// Nota: la librería de Adafruit reserva memoria nueva en cada begin() y no la
+// libera. Por eso begin() se llama UNA SOLA VEZ (cuando el chip responde por
+// primera vez). En los reintentos solo se comprueba si el chip contesta y se
+// vuelve a configurar.
+const uint8_t DIR_MCP = 0x60;               // Grove MCP9600 (pin ADDR a GND)
+const unsigned long REINTENTO_MCP_MS = 2000;
+
+Adafruit_MCP9600 mcp;
+bool mcpIniciado = false;     // ya se llamó a begin() con éxito
+bool mcpOk = false;           // el sensor responde ahora mismo
+unsigned long ultimaLectura = 0;
+unsigned long ultimoReintento = 0;
+
+// ¿Está el MCP9600? Se lee su registro de identificación (0x20): el primer
+// byte debe ser 0x40. OJO: no basta con mandar solo la dirección (lo que hace
+// un escáner I2C), porque el MCP9600 no siempre responde a eso; la propia
+// librería de Adafruit evita ese método. No reserva memoria.
+bool mcpPresente() {
+  Wire.beginTransmission(DIR_MCP);
+  Wire.write(0x20);
+  if (Wire.endTransmission() != 0) return false;
+  if (Wire.requestFrom(DIR_MCP, (uint8_t)2) != 2) return false;
+  uint8_t id = Wire.read();
+  Wire.read();                 // segundo byte: revisión del chip (no se usa)
+  return id == 0x40;
+}
+
+void configurarMcp() {
+  mcp.setThermocoupleType(MCP9600_TYPE_K);
+  mcp.setADCresolution(MCP9600_ADCRESOLUTION_18);
+  mcp.setFilterCoefficient(3);   // filtro suave (0 = sin filtro, 7 = máximo)
+  mcp.enable(true);
+}
+
+// Intenta (re)conectar con el sensor. Devuelve true si queda funcionando.
+// Recuperación del bus I2C: si un dispositivo se quedó a medias en una
+// transmisión (p. ej. por un corte de corriente o un reinicio del Arduino en
+// mitad de una lectura), puede quedarse "colgado" y no responder. Se le dan
+// 9 pulsos de reloj en SCL y una condición STOP para que suelte el bus.
+// Las líneas se manejan como en el I2C real: 0 = salida a LOW, 1 = soltar.
+void recuperarBusI2C() {
+  Wire.end();
+  digitalWrite(SDA, LOW);          // sin pull-up interna; LOW cuando sea salida
+  digitalWrite(SCL, LOW);
+  pinMode(SDA, INPUT);
+  for (byte i = 0; i < 9; i++) {
+    pinMode(SCL, OUTPUT);          // SCL a 0
+    delayMicroseconds(10);
+    pinMode(SCL, INPUT);           // SCL a 1 (la sube la pull-up del Grove)
+    delayMicroseconds(10);
+  }
+  // STOP: SDA pasa de 0 a 1 mientras SCL está a 1
+  pinMode(SCL, OUTPUT);
+  pinMode(SDA, OUTPUT);
+  delayMicroseconds(10);
+  pinMode(SCL, INPUT);
+  delayMicroseconds(10);
+  pinMode(SDA, INPUT);
+  delayMicroseconds(10);
+  Wire.begin();
+  Wire.setWireTimeout(25000, true);
+}
+
+bool conectarMcp() {
+  if (!mcpPresente()) {
+    recuperarBusI2C();
+    if (!mcpPresente()) return false;
+    Serial.println(F("# bus I2C recuperado"));
+  }
+  if (!mcpIniciado) {
+    if (!mcp.begin(DIR_MCP, &Wire)) return false;
+    mcpIniciado = true;
+    Wire.setWireTimeout(25000, true);   // begin() reinicia el bus: volver a poner el límite
+  }
+  configurarMcp();
+  Serial.println(F("# MCP9600 conectado (termopar tipo K)"));
+  return true;
+}
+
+void atenderTemperatura() {
+  unsigned long ahora = millis();
+
+  if (!mcpOk) {
+    // Sensor ausente: reintentar (y avisar) cada pocos segundos
+    if (ahora - ultimoReintento >= REINTENTO_MCP_MS || ultimoReintento == 0) {
+      ultimoReintento = ahora;
+      mcpOk = conectarMcp();
+      if (!mcpOk) Serial.println(F("ERR,MCP9600 no responde"));
+    }
+    return;
+  }
+
+  if (periodoTemp == 0 || ahora - ultimaLectura < periodoTemp) return;
+  ultimaLectura = ahora;
+
+  // Antes de leer, comprobar que sigue ahí (un cable flojo no debe dar lecturas falsas)
+  if (!mcpPresente()) {
+    mcpOk = false;
+    ultimoReintento = ahora;
+    Serial.println(F("ERR,MCP9600 no responde"));
+    return;
+  }
+  float termopar = mcp.readThermocouple();
+  float placa = mcp.readAmbient();
+  if (isnan(termopar) || isnan(placa)) {
+    // Puede pasar si el chip se reinició (p. ej. un corte de alimentación): reconfigurar
+    configurarMcp();
+    Serial.println(F("ERR,MCP9600 lectura no valida"));
+    return;
+  }
+  Serial.print(F("T,"));
+  Serial.print(termopar, 2);
+  Serial.print(',');
+  Serial.println(placa, 2);
 }
 
 // ---------------------------------------------------------------------------
@@ -401,6 +537,13 @@ void procesarOrden(char *linea) {
     if (!valorValido(hayValor, valor, 0, 1)) return;
     cfg.cerrarAlArrancar = valor; cambiaConfig = true;
 
+  } else if (!strcmp(nombre, "TP")) {
+    if (!hayValor || (valor != 0 && (valor < 100 || valor > 10000))) {
+      enviarError(F("valor fuera de rango"));
+      return;
+    }
+    periodoTemp = valor;
+
   } else if (!strcmp(nombre, "G")) {
     enviarConfig();
     return;
@@ -453,6 +596,8 @@ void leerSerie() {
 // ---------------------------------------------------------------------------
 void setup() {
   Serial.begin(115200);
+  Wire.begin();
+  Wire.setWireTimeout(25000, true);   // si el bus I2C se bloquea, no colgarse (25 ms)
 
   // Cargar la configuración guardada (o la de defecto si la EEPROM está vacía)
   EEPROM.get(DIR_CONFIG, cfg);
@@ -490,4 +635,5 @@ void loop() {
   if (moviendo && millis() - inicioMov >= duracionMov) {
     pararServo(estadoAlAcabar);
   }
+  atenderTemperatura();
 }
